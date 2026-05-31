@@ -1,0 +1,78 @@
+# Drift detection thresholds
+# Per-feature overrides take precedence over defaults.
+# All PSI thresholds: yellow < value <= red signals drift.
+# All KS thresholds are on the p-value (lower p = more drift).
+
+defaults:
+  psi:
+    yellow: 0.10
+    red: 0.25
+  ks:
+    yellow_p: 0.05   # p-value below which we flag yellow
+    red_p: 0.01      # p-value below which we flag red
+  proportion:
+    yellow_z: 2.0    # |z| above which we flag yellow
+    red_z: 3.5       # |z| above which we flag red
+
+# Revenue weights by distysegment x vpareadescription.
+# Used for weighted-max traffic light aggregation.
+# Values are relative weights (do not need to sum to 1).
+revenue_weights:
+  DISTA:
+    Laptops: 0.60
+    Desktops: 0.40
+  DISTB:
+    Laptops: 0.70
+    Desktops: 0.30
+
+features:
+  # PSI-monitored input features
+  rslpriceusd:
+    method: psi
+    log_scale: true
+    psi:
+      yellow: 0.10
+      red: 0.25
+
+  quantity:
+    method: psi
+    log_scale: true
+    psi:
+      yellow: 0.10
+      red: 0.25
+
+  current_cost_orders:
+    method: psi
+    log_scale: true
+    psi:
+      yellow: 0.15   # higher tolerance; structural nulls make this noisier
+      red: 0.30
+
+  distysegment:
+    method: psi
+    log_scale: false
+    psi:
+      yellow: 0.10
+      red: 0.25
+
+  # KS-monitored features (symmetric, mode shifts matter)
+  elasticity_mean:
+    method: ks
+    log_scale: false
+    ks:
+      yellow_p: 0.05
+      red_p: 0.01
+
+  elasticity_sd:
+    method: ks
+    log_scale: false
+    ks:
+      yellow_p: 0.05
+      red_p: 0.01
+
+  # Proportion test — monitored separately, not in the PSI/KS loop
+  P20_Was_Adjusted:
+    method: proportion
+    proportion:
+      yellow_z: 2.0
+      red_z: 3.5

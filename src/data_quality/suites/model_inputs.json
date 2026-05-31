@@ -1,0 +1,501 @@
+{
+  "expectation_suite_name": "model_inputs",
+  "data_asset_type": null,
+  "meta": {
+    "great_expectations_version": "1.x",
+    "description": "Enforced contract for model output (masked_output_recommendations.csv is source of truth). Validates schema, granularity uniqueness, percentile monotonicity, strategy ordering, q0_method set, and margin-adjustment rate."
+  },
+  "expectations": [
+    {
+      "expectation_type": "expect_table_row_count_to_be_between",
+      "kwargs": {
+        "min_value": 1000,
+        "max_value": 20000
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "~8,314 rows expected"
+      }
+    },
+    {
+      "expectation_type": "expect_table_columns_to_match_set",
+      "kwargs": {
+        "column_set": [
+          "kpn",
+          "vpareadescription",
+          "distysegment",
+          "mean_elasticity",
+          "P0_PRICE",
+          "P20_PRICE",
+          "P50_PRICE",
+          "P85_PRICE",
+          "P100_PRICE",
+          "P0_RESALE",
+          "P20_RESALE",
+          "P50_RESALE",
+          "P85_RESALE",
+          "P100_RESALE",
+          "P0_QTY",
+          "P20_QTY",
+          "P35_QTY",
+          "P50_QTY",
+          "P65_QTY",
+          "P85_QTY",
+          "P100_QTY",
+          "P20",
+          "Min_P20_for_5pct_margin",
+          "P20_Adjusted_Min5pctMargin",
+          "P20_Was_Adjusted",
+          "P50",
+          "P85",
+          "q0",
+          "q0_method",
+          "q0_local_obs",
+          "Revenue_Aggressive",
+          "Revenue_Aggressive_QTY_OPT",
+          "More_Revenue",
+          "More_Revenue_QTY_OPT",
+          "Balanced",
+          "Balanced_QTY_OPT",
+          "More_Profit",
+          "More_Profit_QTY_OPT",
+          "Profit_Aggressive",
+          "Profit_Aggressive_QTY_OPT"
+        ],
+        "exact_match": true
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "Exact 40-column output contract"
+      }
+    },
+    {
+      "expectation_type": "expect_compound_columns_to_be_unique",
+      "kwargs": {
+        "column_list": [
+          "kpn",
+          "vpareadescription",
+          "distysegment"
+        ]
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "Granularity: one row per (kpn, vpareadescription, distysegment)"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "kpn"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "vpareadescription"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "distysegment"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "q0_method"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "q0"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "q0_local_obs"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "mean_elasticity"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "Min_P20_for_5pct_margin"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "P0_QTY"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "P100_QTY"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P20_PRICE",
+        "column_B": "P0_PRICE",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P0_PRICE <= P20_PRICE"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P50_PRICE",
+        "column_B": "P20_PRICE",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P20_PRICE <= P50_PRICE"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P85_PRICE",
+        "column_B": "P50_PRICE",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P50_PRICE <= P85_PRICE"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P100_PRICE",
+        "column_B": "P85_PRICE",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P85_PRICE <= P100_PRICE"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P20_RESALE",
+        "column_B": "P0_RESALE",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P0_RESALE <= P20_RESALE"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P50_RESALE",
+        "column_B": "P20_RESALE",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P20_RESALE <= P50_RESALE"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P85_RESALE",
+        "column_B": "P50_RESALE",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P50_RESALE <= P85_RESALE"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P100_RESALE",
+        "column_B": "P85_RESALE",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P85_RESALE <= P100_RESALE"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P20_QTY",
+        "column_B": "P0_QTY",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P0_QTY <= P20_QTY"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P35_QTY",
+        "column_B": "P20_QTY",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P20_QTY <= P35_QTY"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P50_QTY",
+        "column_B": "P35_QTY",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P35_QTY <= P50_QTY"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P65_QTY",
+        "column_B": "P50_QTY",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P50_QTY <= P65_QTY"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P85_QTY",
+        "column_B": "P65_QTY",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P65_QTY <= P85_QTY"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "P100_QTY",
+        "column_B": "P85_QTY",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "P85_QTY <= P100_QTY"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "More_Revenue",
+        "column_B": "Revenue_Aggressive",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "Revenue_Aggressive <= More_Revenue"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "Balanced",
+        "column_B": "More_Revenue",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "More_Revenue <= Balanced"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "More_Profit",
+        "column_B": "Balanced",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "Balanced <= More_Profit"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "Profit_Aggressive",
+        "column_B": "More_Profit",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "More_Profit <= Profit_Aggressive"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "Revenue_Aggressive_QTY_OPT",
+        "column_B": "More_Revenue_QTY_OPT",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "warning",
+        "notes": "More_Revenue_QTY_OPT <= Revenue_Aggressive_QTY_OPT"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "More_Revenue_QTY_OPT",
+        "column_B": "Balanced_QTY_OPT",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "warning",
+        "notes": "Balanced_QTY_OPT <= More_Revenue_QTY_OPT"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "Balanced_QTY_OPT",
+        "column_B": "More_Profit_QTY_OPT",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "warning",
+        "notes": "More_Profit_QTY_OPT <= Balanced_QTY_OPT"
+      }
+    },
+    {
+      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
+      "kwargs": {
+        "column_A": "More_Profit_QTY_OPT",
+        "column_B": "Profit_Aggressive_QTY_OPT",
+        "or_equal": true,
+        "ignore_row_if": "either_value_is_missing"
+      },
+      "meta": {
+        "severity": "warning",
+        "notes": "Profit_Aggressive_QTY_OPT <= More_Profit_QTY_OPT"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "q0_method",
+        "value_set": [
+          "local_avg",
+          "closest_point",
+          "fallback_default"
+        ]
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_margin_adjustment_rate_to_be_within_bounds",
+      "kwargs": {
+        "column": "P20_Was_Adjusted",
+        "min_rate": 0.0,
+        "max_rate": 0.02
+      },
+      "meta": {
+        "severity": "warning",
+        "notes": "Baseline ~0.31%; warn if >2%"
+      }
+    },
+    {
+      "expectation_type": "expect_margin_adjustment_rate_to_be_within_bounds",
+      "kwargs": {
+        "column": "P20_Was_Adjusted",
+        "min_rate": 0.0,
+        "max_rate": 0.05
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "Critical if margin-adjustment rate >5% (margin compression)"
+      }
+    }
+  ]
+}

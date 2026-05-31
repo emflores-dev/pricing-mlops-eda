@@ -1,0 +1,81 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.so
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# uv
+.uv/
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.hypothesis/
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Ruff
+.ruff_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Azure Functions
+.python_packages/
+bin/
+obj/
+local.settings.json
+.funcignore
+
+# Generated baselines (too large for git, stored in ADLS)
+data/baselines/
+
+# Reference data — anonymized but large; supplied out-of-band, not committed
+# (see README "Data" section). Place the two CSVs in data/reference/ locally.
+data/reference/*.csv
+
+# pyenv local version pin (often a machine-specific virtualenv name)
+.python-version
+
+# Secrets — these should never be committed
+.env
+.env.*
+!.env.example
+local.settings.json
+*.pem
+*.key
+*.pfx
+
+# GX Data Docs (generated HTML, stored in ADLS)
+gx/uncommitted/
+great_expectations/uncommitted/
+
+# Build artifacts
+*.bicep.json
+azuredeploy.json
