@@ -1,0 +1,258 @@
+{
+  "name": "pricing_mlops_main",
+  "properties": {
+    "description": "Main MLOps pipeline: extract → validate input → (model runs externally) → validate output → drift detection → promotion gate",
+    "parameters": {
+      "run_id": { "type": "string", "defaultValue": "" },
+      "run_date": { "type": "string", "defaultValue": "" },
+      "model_version": { "type": "string", "defaultValue": "dummy-1.0" },
+      "baseline_id": { "type": "string", "defaultValue": "" },
+      "dataset_version": { "type": "string", "defaultValue": "" },
+      "code_commit_sha": { "type": "string", "defaultValue": "" },
+      "adls_account_name": { "type": "string", "defaultValue": "" },
+      "source_db_server": { "type": "string", "defaultValue": "" },
+      "audit_db_server": { "type": "string", "defaultValue": "" },
+      "audit_db_name": { "type": "string", "defaultValue": "pricing_audit_db" },
+      "drift_function_url": { "type": "string", "defaultValue": "" }
+    },
+    "variables": {
+      "input_blob_uri": {
+        "type": "string",
+        "defaultValue": ""
+      },
+      "handoff_blob_uri": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    },
+    "activities": [
+      {
+        "name": "StartRunLog",
+        "description": "Write STARTED row to model_run_log before any other work",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [],
+        "policy": { "timeout": "0.00:05:00", "retry": 2, "retryIntervalInSeconds": 30 },
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_start_run]",
+          "storedProcedureParameters": {
+            "run_id": { "value": { "value": "@pipeline().parameters.run_id", "type": "Expression" }, "type": "String" },
+            "pipeline_name": { "value": "pricing_mlops_main", "type": "String" },
+            "code_commit_sha": { "value": { "value": "@pipeline().parameters.code_commit_sha", "type": "Expression" }, "type": "String" },
+            "dataset_version": { "value": { "value": "@pipeline().parameters.dataset_version", "type": "Expression" }, "type": "String" },
+            "model_version": { "value": { "value": "@pipeline().parameters.model_version", "type": "Expression" }, "type": "String" },
+            "baseline_id": { "value": { "value": "@pipeline().parameters.baseline_id", "type": "Expression" }, "type": "String" }
+          }
+        },
+        "linkedServiceName": { "referenceName": "ls_audit_db", "type": "LinkedServiceReference" }
+      },
+      {
+        "name": "ExtractToADLS",
+        "description": "Copy source DB to ADLS input/{run_date}/data.parquet",
+        "type": "Copy",
+        "dependsOn": [{ "activity": "StartRunLog", "dependencyConditions": ["Succeeded"] }],
+        "policy": { "timeout": "0.01:00:00", "retry": 2, "retryIntervalInSeconds": 60 },
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT * FROM pricing_transactions"
+          },
+          "sink": {
+            "type": "ParquetSink",
+            "storeSettings": {
+              "type": "AzureBlobFSWriteSettings"
+            },
+            "formatSettings": {
+              "type": "ParquetWriteSettings"
+            }
+          },
+          "enableStaging": false
+        },
+        "inputs": [{ "referenceName": "ds_source_db_transactions", "type": "DatasetReference" }],
+        "outputs": [{
+          "referenceName": "ds_adls_input_parquet",
+          "type": "DatasetReference",
+          "parameters": {
+            "run_date": { "value": "@pipeline().parameters.run_date", "type": "Expression" }
+          }
+        }]
+      },
+      {
+        "name": "ValidateCuratedFeatures",
+        "description": "Run GX curated_features suite via Azure Function or Web Activity",
+        "type": "WebActivity",
+        "dependsOn": [{ "activity": "ExtractToADLS", "dependencyConditions": ["Succeeded"] }],
+        "policy": { "timeout": "0.00:30:00", "retry": 1, "retryIntervalInSeconds": 30 },
+        "typeProperties": {
+          "url": {
+            "value": "@concat(pipeline().parameters.drift_function_url, '/api/validate_suite')",
+            "type": "Expression"
+          },
+          "method": "POST",
+          "headers": { "Content-Type": "application/json" },
+          "body": {
+            "value": "@json(concat('{\"run_id\":\"', pipeline().parameters.run_id, '\",\"suite_name\":\"curated_features\",\"blob_path\":\"input/', pipeline().parameters.run_date, '/data.parquet\"}'))",
+            "type": "Expression"
+          },
+          "authentication": { "type": "MSI", "resource": "https://management.azure.com" }
+        }
+      },
+      {
+        "name": "OnValidateCuratedFail",
+        "description": "Log FAILED_VALIDATION if GX curated suite fails",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [{ "activity": "ValidateCuratedFeatures", "dependencyConditions": ["Failed"] }],
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_finish_run]",
+          "storedProcedureParameters": {
+            "run_id": { "value": { "value": "@pipeline().parameters.run_id", "type": "Expression" }, "type": "String" },
+            "status": { "value": "FAILED_VALIDATION", "type": "String" },
+            "error_message": { "value": { "value": "@activity('ValidateCuratedFeatures').error.message", "type": "Expression" }, "type": "String" }
+          }
+        },
+        "linkedServiceName": { "referenceName": "ls_audit_db", "type": "LinkedServiceReference" }
+      },
+      {
+        "name": "WaitForModelOutput",
+        "description": "Poll ADLS handoff/{run_id}/recommendations.parquet until the model writes it (or timeout)",
+        "type": "Until",
+        "dependsOn": [{ "activity": "ValidateCuratedFeatures", "dependencyConditions": ["Succeeded"] }],
+        "typeProperties": {
+          "expression": {
+            "value": "@equals(activity('CheckHandoffExists').output.exists, true)",
+            "type": "Expression"
+          },
+          "timeout": "0.04:00:00",
+          "activities": [
+            {
+              "name": "CheckHandoffExists",
+              "type": "GetMetadata",
+              "typeProperties": {
+                "dataset": {
+                  "referenceName": "ds_adls_handoff_parquet",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "run_id": { "value": "@pipeline().parameters.run_id", "type": "Expression" }
+                  }
+                },
+                "fieldList": ["exists"]
+              }
+            },
+            {
+              "name": "SleepBeforeRetry",
+              "type": "Wait",
+              "dependsOn": [{ "activity": "CheckHandoffExists", "dependencyConditions": ["Succeeded"] }],
+              "typeProperties": { "waitTimeInSeconds": 60 }
+            }
+          ]
+        }
+      },
+      {
+        "name": "ValidateModelInputs",
+        "description": "Run GX model_inputs suite on the handoff output",
+        "type": "WebActivity",
+        "dependsOn": [{ "activity": "WaitForModelOutput", "dependencyConditions": ["Succeeded"] }],
+        "policy": { "timeout": "0.00:30:00", "retry": 1, "retryIntervalInSeconds": 30 },
+        "typeProperties": {
+          "url": {
+            "value": "@concat(pipeline().parameters.drift_function_url, '/api/validate_suite')",
+            "type": "Expression"
+          },
+          "method": "POST",
+          "headers": { "Content-Type": "application/json" },
+          "body": {
+            "value": "@json(concat('{\"run_id\":\"', pipeline().parameters.run_id, '\",\"suite_name\":\"model_inputs\",\"blob_path\":\"handoff/', pipeline().parameters.run_id, '/recommendations.parquet\"}'))",
+            "type": "Expression"
+          },
+          "authentication": { "type": "MSI", "resource": "https://management.azure.com" }
+        }
+      },
+      {
+        "name": "OnValidateModelFail",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [{ "activity": "ValidateModelInputs", "dependencyConditions": ["Failed"] }],
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_finish_run]",
+          "storedProcedureParameters": {
+            "run_id": { "value": { "value": "@pipeline().parameters.run_id", "type": "Expression" }, "type": "String" },
+            "status": { "value": "FAILED_VALIDATION", "type": "String" },
+            "error_message": { "value": { "value": "@activity('ValidateModelInputs').error.message", "type": "Expression" }, "type": "String" }
+          }
+        },
+        "linkedServiceName": { "referenceName": "ls_audit_db", "type": "LinkedServiceReference" }
+      },
+      {
+        "name": "PromoteToSnapshot",
+        "description": "Copy validated model output to model-output-snapshot/{run_date}/{run_id}.parquet",
+        "type": "Copy",
+        "dependsOn": [{ "activity": "ValidateModelInputs", "dependencyConditions": ["Succeeded"] }],
+        "typeProperties": {
+          "source": { "type": "ParquetSource" },
+          "sink": { "type": "ParquetSink" },
+          "enableStaging": false
+        },
+        "inputs": [{
+          "referenceName": "ds_adls_handoff_parquet",
+          "type": "DatasetReference",
+          "parameters": { "run_id": { "value": "@pipeline().parameters.run_id", "type": "Expression" } }
+        }],
+        "outputs": [{
+          "referenceName": "ds_adls_snapshot_parquet",
+          "type": "DatasetReference",
+          "parameters": {
+            "run_date": { "value": "@pipeline().parameters.run_date", "type": "Expression" },
+            "run_id": { "value": "@pipeline().parameters.run_id", "type": "Expression" }
+          }
+        }]
+      },
+      {
+        "name": "RunDriftCheck",
+        "description": "Trigger Azure Durable Function drift_check orchestration",
+        "type": "WebActivity",
+        "dependsOn": [{ "activity": "PromoteToSnapshot", "dependencyConditions": ["Succeeded"] }],
+        "policy": { "timeout": "0.01:00:00", "retry": 1, "retryIntervalInSeconds": 60 },
+        "typeProperties": {
+          "url": {
+            "value": "@concat(pipeline().parameters.drift_function_url, '/api/drift_check/start')",
+            "type": "Expression"
+          },
+          "method": "POST",
+          "headers": { "Content-Type": "application/json" },
+          "body": {
+            "value": "@json(concat('{\"run_id\":\"', pipeline().parameters.run_id, '\",\"baseline_id\":\"', pipeline().parameters.baseline_id, '\",\"current_blob_uri\":\"adls://model-output-snapshot/', pipeline().parameters.run_date, '/', pipeline().parameters.run_id, '.parquet\",\"baseline_blob_uri\":\"adls://baselines/', pipeline().parameters.baseline_id, '/baseline_data.parquet\"}'))",
+            "type": "Expression"
+          },
+          "authentication": { "type": "MSI", "resource": "https://management.azure.com" }
+        }
+      },
+      {
+        "name": "OnDriftFail",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [{ "activity": "RunDriftCheck", "dependencyConditions": ["Failed"] }],
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_finish_run]",
+          "storedProcedureParameters": {
+            "run_id": { "value": { "value": "@pipeline().parameters.run_id", "type": "Expression" }, "type": "String" },
+            "status": { "value": "FAILED_DRIFT", "type": "String" },
+            "error_message": { "value": { "value": "@activity('RunDriftCheck').error.message", "type": "Expression" }, "type": "String" }
+          }
+        },
+        "linkedServiceName": { "referenceName": "ls_audit_db", "type": "LinkedServiceReference" }
+      },
+      {
+        "name": "FinishRunCompleted",
+        "description": "Mark run COMPLETED — promotion gate passed",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [{ "activity": "RunDriftCheck", "dependencyConditions": ["Succeeded"] }],
+        "typeProperties": {
+          "storedProcedureName": "[dbo].[usp_finish_run]",
+          "storedProcedureParameters": {
+            "run_id": { "value": { "value": "@pipeline().parameters.run_id", "type": "Expression" }, "type": "String" },
+            "status": { "value": "COMPLETED", "type": "String" },
+            "error_message": { "value": null, "type": "String" }
+          }
+        },
+        "linkedServiceName": { "referenceName": "ls_audit_db", "type": "LinkedServiceReference" }
+      }
+    ]
+  }
+}

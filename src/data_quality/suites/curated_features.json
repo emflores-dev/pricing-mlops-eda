@@ -1,0 +1,453 @@
+{
+  "expectation_suite_name": "curated_features",
+  "data_asset_type": null,
+  "meta": {
+    "great_expectations_version": "1.x",
+    "description": "Validates the extracted source-DWH features (input/{run_date}/data.parquet) after ADF copy, before curation. Schema mirrors masked_input_dataset.csv (source of truth). Structural-null cost/hierarchy columns use documented two-tier mostly tolerances (CLAUDE.md \u00a76/\u00a77)."
+  },
+  "expectations": [
+    {
+      "expectation_type": "expect_table_row_count_to_be_between",
+      "kwargs": {
+        "min_value": 100000,
+        "max_value": 500000
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "~234k rows expected; extremes indicate a load failure"
+      }
+    },
+    {
+      "expectation_type": "expect_table_columns_to_match_set",
+      "kwargs": {
+        "column_set": [
+          "dateperiod",
+          "date",
+          "kpn",
+          "rslpriceusd",
+          "quantity",
+          "invoicenumber",
+          "into_stock_price",
+          "current_cost_master",
+          "current_cost_orders",
+          "vpareadescription",
+          "distysegment",
+          "current_cost_orders_added",
+          "current_cost_auth",
+          "variablecostabb",
+          "hier_lev1",
+          "hier_level2",
+          "hier_level3",
+          "hier_level4",
+          "hier_level5",
+          "hier_level6",
+          "is_discounted",
+          "lvl2_3_4_5_kpn",
+          "elasticity_mean",
+          "elasticity_sd",
+          "hdi_3%_elasticity",
+          "hdi_97%_elasticity",
+          "lvl2",
+          "lvl3",
+          "lvl4",
+          "lvl5"
+        ],
+        "exact_match": true
+      },
+      "meta": {
+        "severity": "critical",
+        "notes": "Exact 30-column source-DWH schema (masked_input_dataset.csv)"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "dateperiod"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "date"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "kpn"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "invoicenumber"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "vpareadescription"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "distysegment"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "rslpriceusd"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "quantity"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "into_stock_price"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "current_cost_auth"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "variablecostabb"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "lvl2_3_4_5_kpn"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "lvl2"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "lvl3"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "lvl4"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "lvl5"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "elasticity_mean"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "elasticity_sd"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hdi_3%_elasticity"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hdi_97%_elasticity"
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "current_cost_master",
+        "mostly": 0.98
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "current_cost_master",
+        "mostly": 0.95
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "current_cost_orders",
+        "mostly": 0.45
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "current_cost_orders",
+        "mostly": 0.3
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "current_cost_orders_added",
+        "mostly": 0.6
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "current_cost_orders_added",
+        "mostly": 0.4
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_lev1",
+        "mostly": 0.97
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_lev1",
+        "mostly": 0.9
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level2",
+        "mostly": 0.95
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level2",
+        "mostly": 0.9
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level3",
+        "mostly": 0.95
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level3",
+        "mostly": 0.9
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level4",
+        "mostly": 0.95
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level4",
+        "mostly": 0.9
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level5",
+        "mostly": 0.95
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level5",
+        "mostly": 0.9
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level6",
+        "mostly": 0.85
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "hier_level6",
+        "mostly": 0.75
+      },
+      "meta": {
+        "severity": "critical"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "rslpriceusd",
+        "min_value": 0
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "quantity",
+        "min_value": 0
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_between",
+      "kwargs": {
+        "column": "into_stock_price",
+        "min_value": 0
+      },
+      "meta": {
+        "severity": "warning"
+      }
+    }
+  ]
+}

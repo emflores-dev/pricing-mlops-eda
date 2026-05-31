@@ -1,0 +1,50 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.3.7
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: no-commit-to-branch
+        args: [--branch, main]
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.9.0
+    hooks:
+      - id: mypy
+        additional_dependencies:
+          - types-PyYAML
+          - pandas-stubs
+          - azure-identity
+          - azure-storage-file-datalake
+          - azure-keyvault-secrets
+          - pyodbc
+        args: [--strict]
+        exclude: ^(tests/integration/|src/functions/)
+
+  - repo: local
+    hooks:
+      - id: no-print-in-src
+        name: No print() in src/
+        language: pygrep
+        entry: '^\s*print\('
+        files: ^src/
+        types: [python]
+
+      - id: no-sql-concat
+        name: No SQL string concatenation
+        language: pygrep
+        entry: 'execute\([^)]*\+[^)]*\)'
+        files: ^src/
+        types: [python]
